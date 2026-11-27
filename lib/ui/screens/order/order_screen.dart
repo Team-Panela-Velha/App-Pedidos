@@ -26,6 +26,10 @@ class _OrderScreenState extends State<OrderScreen> {
   void _increment(int index) {
     final orderProvider = context.read<OrderProvider>();
     final item = orderProvider.pendingItems[index];
+    if (orderProvider.pendingQuantityForProduct(item.productId) >= 30) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('O limite deste produto é 30 unidades por pedido.')));
+      return;
+    }
     orderProvider.updatePendingItemQuantity(index, item.quantity + 1);
   }
 
@@ -377,7 +381,7 @@ class _OrderItemCard extends StatelessWidget {
                 ],
                 if (extras.isNotEmpty) ...[
                   Text(
-                    'Extras: ${extras.map((e) => e.name).join(', ')}',
+                    'Extras: ${extras.map((e) => '${e.name} × ${e.quantity}').join(', ')}',
                     style: TextStyle(
                       color: AppColors.textIconSecondary,
                       fontSize: 12,

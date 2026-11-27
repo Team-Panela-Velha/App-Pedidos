@@ -50,13 +50,13 @@ class OrderItem {
       if (orderId != null) 'orderId': orderId,
       'quantity': quantity,
       'observation': observation,
-      'extraIds': extras.map((e) => e.id).toList(),
+      'extras': extras.map((e) => {'extraId': e.id, 'quantity': e.quantity}).toList(),
     };
   }
 
   double get estimatedTotal =>
       ((unitPrice ?? 0) +
-              extras.fold<double>(0, (sum, extra) => sum + extra.price)) *
+              extras.fold<double>(0, (sum, extra) => sum + extra.price * extra.quantity)) *
           quantity;
 
   String get statusLabel => switch (status) {

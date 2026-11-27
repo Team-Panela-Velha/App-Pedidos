@@ -29,11 +29,16 @@ class OrderProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  void addItemToPending(OrderItem item) {
-    if (_isLoading) return;
+  int pendingQuantityForProduct(int productId) => _pendingItems
+      .where((item) => item.productId == productId)
+      .fold(0, (sum, item) => sum + item.quantity);
+
+  bool addItemToPending(OrderItem item) {
+    if (_isLoading || pendingQuantityForProduct(item.productId) + item.quantity > 30) return false;
     _pendingItems.add(item);
     _submissionId = null;
     notifyListeners();
+    return true;
   }
 
   void removeItemFromPending(int index) {
@@ -59,6 +64,8 @@ class OrderProvider extends ChangeNotifier {
         _pendingItems.removeAt(index);
       } else {
         final existingItem = _pendingItems[index];
+        final otherQuantity = pendingQuantityForProduct(existingItem.productId) - existingItem.quantity;
+        if (otherQuantity + quantity > 30) return;
         _pendingItems[index] = OrderItem(
           productId: existingItem.productId,
           productName: existingItem.productName,

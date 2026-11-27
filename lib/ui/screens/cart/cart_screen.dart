@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_pedidos/core/provider/order_provider.dart';
 import 'package:app_pedidos/core/service/tab_service.dart';
 import 'package:app_pedidos/core/bloc/app/app_bloc.dart';
@@ -54,6 +56,7 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   bool _isClosing = false;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -61,6 +64,15 @@ class _CartScreenState extends State<CartScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<OrderProvider>().fetchOrdersByTab();
     });
+    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) context.read<OrderProvider>().fetchOrdersByTab();
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -211,7 +223,7 @@ class _CartScreenState extends State<CartScreen> {
                                   if (item.extras.isNotEmpty) ...[
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Extras: ${item.extras.map((e) => e.name).join(', ')}',
+                                      'Extras: ${item.extras.map((e) => '${e.name} × ${e.quantity}').join(', ')}',
                                       style: TextStyle(
                                         color: AppColors.textIconSecondary,
                                         fontSize: 13,
@@ -239,6 +251,11 @@ class _CartScreenState extends State<CartScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 : AccountSummary(
+                    subtotal: orderProvider.currentTab?.subtotal ?? 0.0,
+                    serviceFeeRate: orderProvider.currentTab?.serviceFeeRate ?? 0.0,
+                    serviceFeeAmount: orderProvider.currentTab?.serviceFeeAmount ?? 0.0,
+                    discountRate: orderProvider.currentTab?.discountRate ?? 0.0,
+                    discountAmount: orderProvider.currentTab?.discountAmount ?? 0.0,
                     totalPrice: orderProvider.currentTab?.totalValue ?? 0.0,
                     onCloseAccount: () async {
                       final confirm = await showDialog<bool>(

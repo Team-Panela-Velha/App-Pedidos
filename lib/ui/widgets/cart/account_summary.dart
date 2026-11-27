@@ -3,10 +3,20 @@ import 'package:app_pedidos/ui/widgets/simple_button.dart';
 import 'package:flutter/material.dart';
 
 class AccountSummary extends StatelessWidget {
+  final double subtotal;
+  final double serviceFeeRate;
+  final double serviceFeeAmount;
+  final double discountRate;
+  final double discountAmount;
   final double totalPrice;
   final VoidCallback onCloseAccount;
 
   const AccountSummary({super.key, 
+    required this.subtotal,
+    required this.serviceFeeRate,
+    required this.serviceFeeAmount,
+    required this.discountRate,
+    required this.discountAmount,
     required this.totalPrice,
     required this.onCloseAccount,
   });
@@ -36,12 +46,18 @@ class AccountSummary extends StatelessWidget {
                     fontSize: 14, color: AppColors.textIconSecondary),
               ),
               Text(
-                'R\$ ${totalPrice.toStringAsFixed(2)}',
+                'R\$ ${subtotal.toStringAsFixed(2)}',
                 style: TextStyle(
                     fontSize: 14, color: AppColors.textIconSecondary),
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          _valueRow('Taxa de serviço (${(serviceFeeRate * 100).toStringAsFixed(0)}%)', serviceFeeAmount),
+          if (discountAmount > 0) ...[
+            const SizedBox(height: 6),
+            _valueRow('Desconto (${(discountRate * 100).toStringAsFixed(0)}%)', -discountAmount),
+          ],
           const SizedBox(height: 6),
           Divider(color: AppColors.textIconSecondary.withOpacity(0.15)),
           const SizedBox(height: 6),
@@ -75,4 +91,13 @@ class AccountSummary extends StatelessWidget {
       ),
     );
   }
+
+  Widget _valueRow(String label, double amount) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(label, style: TextStyle(fontSize: 14, color: AppColors.textIconSecondary)),
+      Text('${amount < 0 ? '−' : ''}R\$ ${amount.abs().toStringAsFixed(2)}',
+          style: TextStyle(fontSize: 14, color: AppColors.textIconSecondary)),
+    ],
+  );
 }

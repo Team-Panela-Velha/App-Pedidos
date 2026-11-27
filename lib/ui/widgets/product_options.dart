@@ -20,13 +20,15 @@ class ProductOptions extends StatefulWidget {
 }
 
 class _ProductOptionsState extends State<ProductOptions> {
-  final Set<int> _selectedExtraIds = {};
+  final Map<int, int> _extraQuantities = {};
   late final TextEditingController _observationController;
 
   @override
   void initState() {
     super.initState();
-    _selectedExtraIds.addAll(widget.initialExtras.map((extra) => extra.id));
+    for (final extra in widget.initialExtras) {
+      _extraQuantities[extra.id] = extra.quantity;
+    }
     _observationController = TextEditingController(
       text: widget.initialObservation,
     );
@@ -40,9 +42,9 @@ class _ProductOptionsState extends State<ProductOptions> {
   }
 
   void _notifyChanges() {
-    final selectedExtras = widget.extras
-        .where((extra) => _selectedExtraIds.contains(extra.id))
-        .toList();
+    final selectedExtras = widget.extras.where((extra) => (_extraQuantities[extra.id] ?? 0) > 0)
+        .map((extra) => Extra(id: extra.id, name: extra.name, price: extra.price,
+            quantity: _extraQuantities[extra.id]!)).toList();
     widget.onChanged(selectedExtras, _observationController.text);
   }
 
@@ -80,23 +82,20 @@ class _ProductOptionsState extends State<ProductOptions> {
           ),
           const SizedBox(height: 12),
           ...widget.extras.map((extra) {
-            final isSelected = _selectedExtraIds.contains(extra.id);
-            return CheckboxListTile(
+            final quantity = _extraQuantities[extra.id] ?? 0;
+            return ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(extra.name),
-              subtitle: Text('+ R\$ ${extra.price.toStringAsFixed(2)}'),
-              value: isSelected,
-              onChanged: (value) {
-                setState(() {
-                  if (value == true) {
-                    _selectedExtraIds.add(extra.id);
-                  } else {
-                    _selectedExtraIds.remove(extra.id);
-                  }
-                  _notifyChanges();
-                });
-              },
-              controlAffinity: ListTileControlAffinity.trailing,
+              subtitle: Text('+ R\$ ${extra.price.toStringAsFixed(2)} cada unidade'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: 'Remover unidade', onPressed: quantity == 0 ? null : () {
+                  setState(() { _extraQuantities[extra.id] = quantity - 1; _notifyChanges(); });
+                }, icon: const Icon(Icons.remove_circle_outline)),
+                Text('$quantity'),
+                IconButton(tooltip: 'Adicionar unidade', onPressed: quantity >= 3 ? null : () {
+                  setState(() { _extraQuantities[extra.id] = quantity + 1; _notifyChanges(); });
+                }, icon: const Icon(Icons.add_circle_outline)),
+              ]),
             );
           }),
           const Divider(),

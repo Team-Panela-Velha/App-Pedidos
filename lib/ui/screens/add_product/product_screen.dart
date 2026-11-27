@@ -65,7 +65,12 @@ class _ProductScreenState extends State<ProductScreen> {
       extras: _selectedExtras,
     );
 
-    orderProvider.addItemToPending(item);
+    if (!orderProvider.addItemToPending(item)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('O limite deste produto é 30 unidades por pedido.'),
+      ));
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -144,7 +149,10 @@ class _ProductScreenState extends State<ProductScreen> {
                             ),
                             _qtyBtn(
                               Icons.add,
-                              () => setState(() => _quantity++),
+                              () {
+                                final remaining = 30 - context.read<OrderProvider>().pendingQuantityForProduct(_product!.id);
+                                if (_quantity < remaining) setState(() => _quantity++);
+                              },
                             ),
                           ],
                         ),
@@ -162,7 +170,7 @@ class _ProductScreenState extends State<ProductScreen> {
                         const SizedBox(height: 32),
                         Center(
                           child: Text(
-                            'Total estimado: R\$ ${((_product!.price + _selectedExtras.fold<double>(0, (sum, extra) => sum + extra.price)) * _quantity).toStringAsFixed(2)}',
+                            'Total estimado: R\$ ${((_product!.price + _selectedExtras.fold<double>(0, (sum, extra) => sum + extra.price * extra.quantity)) * _quantity).toStringAsFixed(2)}',
                           ),
                         ),
 
