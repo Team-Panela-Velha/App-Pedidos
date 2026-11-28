@@ -12,7 +12,7 @@ class ApiException implements Exception {
   const ApiException(this.message, {required this.statusCode});
 
   @override
-  String toString() => 'ApiException($statusCode): $message';
+  String toString() => message;
 }
 
 class UnauthorizedException extends ApiException {
@@ -74,7 +74,11 @@ abstract class BaseService {
       } catch (_) {}
     }
 
-    final message = _extractError(json) ?? _defaultMessage(statusCode);
+    // A API devolve muitos erros (409, 422...) como texto puro, não JSON.
+    final plainBody = json == null ? response.body.trim() : '';
+    final message = _extractError(json) ??
+        (plainBody.isNotEmpty && !plainBody.startsWith('<') ? plainBody : null) ??
+        _defaultMessage(statusCode);
 
     switch (statusCode) {
       case 401:
